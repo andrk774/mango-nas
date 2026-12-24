@@ -1,0 +1,8 @@
+[Unit]
+Description=Poll Mango NAS commands
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+[Install]
+WantedBy=timers.target

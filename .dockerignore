@@ -1,0 +1,10 @@
+*
+!*.py
+!requirements.txt
+!public/
+!public/**
+!licenses/
+!licenses/**
+!index.html
+hostctl.py
+native.py

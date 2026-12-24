@@ -1,0 +1,35 @@
+name: mango-nas
+services:
+  web:
+    image: mango-nas:0.2.1
+    build: .
+    restart: unless-stopped
+    environment:
+      NAS_NAME: "${NAS_NAME:-Mango Home}"
+      NAS_MAX_MIB: "${NAS_MAX_MIB:-2048}"
+      NAS_RESERVE_MIB: "${NAS_RESERVE_MIB:-256}"
+      NAS_HTTPS: "${NAS_HTTPS:-0}"
+      TRUENAS_HOST: "${TRUENAS_HOST:-}"
+      TRUENAS_KEY: "${TRUENAS_KEY:-}"
+      TRUENAS_CA: "${TRUENAS_CA:-}"
+      TRUENAS_MANAGE_APPS: "${TRUENAS_MANAGE_APPS:-}"
+      TRUENAS_SNAPSHOT_DATASETS: "${TRUENAS_SNAPSHOT_DATASETS:-}"
+      NAS_AGENT_TOKEN: "${NAS_AGENT_TOKEN:-}"
+      MANGO_ISSUER: "${MANGO_ISSUER:-}"
+      MANGO_ORIGIN: "${MANGO_ORIGIN:-}"
+      MANGO_CLIENT_ID: "${MANGO_CLIENT_ID:-}"
+      MANGO_CLIENT_SECRET: "${MANGO_CLIENT_SECRET:-}"
+    ports:
+      - "127.0.0.1:${NAS_PORT:-18440}:8440"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    volumes:
+      - state:/nas/state
+      - ${NAS_FILES_MOUNT:-files}:/nas/files
+      - ${NAS_BACKUP_MOUNT:-backups}:/nas/backups
+volumes:
+  state:
+  files:
+  backups:

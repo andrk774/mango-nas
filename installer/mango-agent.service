@@ -1,0 +1,8 @@
+[Unit]
+Description=Mango NAS local agent
+After=mango-first.service docker.service
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/mango-nas
+ExecStart=/usr/bin/python3 -E -s /opt/mango-nas/hostctl.py sync
+TimeoutStartSec=780

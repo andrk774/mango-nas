@@ -1,0 +1,13 @@
+[Unit]
+Description=Mango NAS panel
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/mango-nas
+ExecStart=/bin/sh -ec 'docker image inspect mango-nas:0.2.1 >/dev/null 2>&1 || docker image load -i image.tar.gz'
+ExecStart=docker compose up -d --no-build --wait --wait-timeout 120
+TimeoutStartSec=600
+[Install]
+WantedBy=multi-user.target
