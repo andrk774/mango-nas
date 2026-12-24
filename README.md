@@ -2,11 +2,32 @@
 
 Русская веб-панель и файловый сервер для дома или небольшой команды. Приложение работает на Linux в одном процессе. Можно подключить отдельный TrueNAS 25.10. Можно развернуть контейнер на готовой системе или установить Debian 13 с Mango NAS из сетевого ISO для amd64. Для дисков, сетевых ресурсов и магазина есть отдельная утилита на хосте.
 
+[Галерея · 24 снимка](docs/GALLERY.md) · [Скачать сборку](https://github.com/andrk774/mango-nas/releases) · [Быстрый запуск](#quick-start)
+
+[![Обзор сервера, папки и использование диска](docs/screenshots/home.png)](docs/screenshots/home.png)
+
+| Файлы и вложенные каталоги | Архивы и история восстановления |
+|:---:|:---:|
+| [![Файлы и вложенные каталоги](docs/screenshots/documents.png)](docs/screenshots/documents.png) | [![Архивы и история восстановления](docs/screenshots/backups.png)](docs/screenshots/backups.png) |
+
+<details>
+<summary>Как выглядит на телефоне</summary>
+
+| Обзор | Документы | Загрузка фото |
+|:---:|:---:|:---:|
+| [![Обзор](docs/screenshots/mobile-home.png)](docs/screenshots/mobile-home.png) | [![Документы](docs/screenshots/mobile-documents.png)](docs/screenshots/mobile-documents.png) | [![Загрузка фото](docs/screenshots/mobile-photos.png)](docs/screenshots/mobile-photos.png) |
+
+</details>
+
+[Открыть все снимки интерфейса →](docs/GALLERY.md)
+
 **[Установка с ISO, RAID, ZFS, SMB, NFS, SFTP, SMART и магазин](docs/HOST.md)**
 
 При обновлении с 0.1.0 или 0.2.0 сохраните .env и все три тома. Сначала сделайте копию по разделу о переносе. При запуске 0.2.1 в существующую SQLite автоматически добавляются таблицы, текущие пользователи и файлы сохраняются. Обновите браузер после запуска.
 
 [Сравнение 12 проектов GitHub](docs/GITHUB.md) · [Протокол испытаний](docs/TESTS.md)
+
+<a id="quick-start"></a>
 
 ## Быстрый старт
 
