@@ -1,6 +1,7 @@
 """Opt-in integration test. Uses two isolated, disposable Docker containers."""
 
 from pathlib import Path
+import argparse
 import secrets
 import socket
 import subprocess
@@ -27,14 +28,14 @@ def available(url):
     raise RuntimeError("Нет ответа от контейнера")
 
 
-def run(root):
+def run(root, key, panel_image):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    host.APPS["tools"]["port"] = port
+    host.APPS[key]["port"] = port
     host.PREFIX = "mango-check-" + secrets.token_hex(8) + "-"
-    app = host.PREFIX + "tools"
-    assert host.app_state("tools") == "missing"
+    app = host.PREFIX + key
+    assert host.app_state(key) == "missing"
     host.ENV = root / ".env"
     host.SMART = root / "smart.json"
     host.setup()
@@ -51,7 +52,7 @@ def run(root):
         "NAS_HOME=/tmp/test",
         "-p",
         "127.0.0.1::8440",
-        "mango-nas:0.2.1",
+        panel_image,
     )
     try:
         where = docker("port", panel, "8440/tcp")
@@ -83,32 +84,68 @@ def run(root):
                 ("start", "running"),
             ]:
                 client.post(
-                    "/api/store", json={"app": "tools", "action": action}
+                    "/api/store", json={"app": key, "action": action}
                 ).raise_for_status()
                 host.sync()
                 state = client.get("/api/status").json()["host"]
                 assert (
-                    state["report"]["apps"]["tools"] == expected
+                    state["report"]["apps"][key] == expected
                     and state["commands"][0]["state"] == "done"
                 ), state["commands"]
                 if expected == "running":
-                    assert (
-                        "<title>IT Tools" in available(f"http://127.0.0.1:{port}").text
-                    )
-                print("PASS IT-Tools", action, expected)
+                    url = f"http://127.0.0.1:{port}"
+                    if key == "workspace":
+                        available(url + "/health")
+                        if action == "install":
+                            docker(
+                                "exec",
+                                "-i",
+                                app,
+                                "python",
+                                "manage.py",
+                                "user",
+                                "maria",
+                                "--stdin",
+                                input=pw + "\n",
+                            )
+                        with httpx.Client(
+                            base_url=url, headers={"X-Mango": "1"}, trust_env=False
+                        ) as editor:
+                            editor.post(
+                                "/api/login", json={"name": "maria", "password": pw}
+                            ).raise_for_status()
+                            if action == "install":
+                                rec = editor.post(
+                                    "/api/projects", json={"title": "Тест NAS"}
+                                )
+                                rec.raise_for_status()
+                                pid = rec.json()["id"]
+                            assert (
+                                "main.py"
+                                in editor.get("/api/projects/" + pid).json()["files"]
+                            )
+                    else:
+                        assert "<title>IT Tools" in available(url).text
+                print("PASS", key, action, expected)
     finally:
-        if host.app_state("tools") in {"running", "stopped", "error"}:
+        if host.app_state(key) in {"running", "stopped", "error"}:
             owner = docker(
                 "inspect",
                 "--format",
                 '{{index .Config.Labels "ru.mango.nas.app"}}',
                 app,
             )
-            if owner == "tools":
+            if owner == key:
                 docker("container", "rm", "-f", app)
+                if host.APPS[key]["volume"]:
+                    docker("volume", "rm", app)
         docker("stop", panel)
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as root, patch.dict(host.APPS["tools"]):
-        run(Path(root))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--app", choices=["tools", "workspace"], default="tools")
+    parser.add_argument("--panel", default="mango-nas:0.2.1")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as root, patch.dict(host.APPS[args.app]):
+        run(Path(root), args.app, args.panel)

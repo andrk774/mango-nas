@@ -10,6 +10,28 @@ import native as n
 
 
 class Host(unittest.TestCase):
+    def test_workspace_install(self):
+        with (
+            patch.object(h, "app_state", side_effect=["missing", "missing", "running"]),
+            patch.object(n, "call", return_value="other") as inspect,
+            patch.object(h.subprocess, "run") as run,
+        ):
+            with self.assertRaises(ValueError):
+                h.run_app("workspace", "install")
+            run.assert_not_called()
+            inspect.return_value = "0.1.0"
+            self.assertTrue(h.run_app("workspace", "install"))
+            cmd = run.call_args.args[0]
+            for arg in (
+                "--pull=never",
+                "--read-only",
+                "--cap-drop=ALL",
+                "127.0.0.1:18455:8460",
+                "type=volume,src=mango-store-workspace,dst=/state",
+            ):
+                self.assertIn(arg, cmd)
+            self.assertNotIn("docker.sock", " ".join(cmd))
+
     def test_pool(self):
         paths = ["/dev/disk/by-id/ata-" + str(i) for i in range(5)]
         for layout, count in n.LAYOUTS.items():

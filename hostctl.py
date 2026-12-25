@@ -90,6 +90,26 @@ def run_app(key, action):
         ]
         if app["volume"]:
             cmd += ["--mount", "type=volume,src=" + name + ",dst=" + app["volume"]]
+        if app.get("local"):
+            # Local administrator-provided image only. Never fall back to a registry.
+            label = n.call(
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                '{{index .Config.Labels "ru.mango.workspace"}}',
+                app["image"],
+            )
+            if label != app["image"].split(":")[-1]:
+                raise ValueError("Проверьте локальный образ Mango AI Workspace")
+            cmd += [
+                "--pull=never",
+                "--read-only",
+                "--cap-drop=ALL",
+                "--tmpfs",
+                "/tmp:rw,noexec,nosuid,nodev,size=32m",
+                "--memory=384m",
+            ]
         cmd.append(app["image"])
     else:
         cmd = ["docker", action, name]

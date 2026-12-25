@@ -33,5 +33,14 @@ APPS = {
         inside=8090,
         volume="/beszel_data",
     ),
+    "workspace": dict(
+        name="Mango AI Workspace",
+        description="Редактор рабочих копий, история версий и локальный анализ кода",
+        image="mango-ai-workspace:0.1.0",
+        local=True,
+        port=18455,
+        inside=8460,
+        volume="/state",
+    ),
 }
 TRANSITIONS = {"missing": "install", "running": "stop", "stopped": "start"}

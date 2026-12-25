@@ -99,6 +99,7 @@ const appIcons = {
   uptime: ["Activity", "violet"],
   pdf: ["FileText", "rose"],
   metrics: ["Server", "blue"],
+  workspace: ["CodeXml", "violet"],
 };
 const commands = {
   install: "Установить",
@@ -238,6 +239,12 @@ Object.assign(actions, {
       a.name,
       note(a.description) +
         cli(a.image) +
+        (a.local
+          ? note("Сначала загрузите проверенный образ или соберите его из каталога mango-ai-workspace на сервере.") +
+            cli("docker build -t mango-ai-workspace:0.1.0 .") +
+            note("После установки создайте первого пользователя на сервере. Для терминала запустите исполнитель из каталога исходников.") +
+            cli("docker exec -it mango-store-workspace python manage.py user maria\npython3 worker.py --container mango-store-workspace")
+          : "") +
         note(
           "Порт привязан к 127.0.0.1 сервера. С другого компьютера откройте SSH-туннель и перейдите по локальному адресу.",
         ) +
@@ -258,7 +265,9 @@ Object.assign(actions, {
       a.name,
       note(
         action === "install"
-          ? "Агент загрузит контейнер из Docker Hub. Проверьте свободное место и лицензию приложения."
+          ? a.local
+            ? "Нужен локальный образ из описания. Агент создаст отдельный том с данными Workspace."
+            : "Агент загрузит контейнер из Docker Hub. Проверьте свободное место и лицензию приложения."
           : "Изменить состояние контейнера на сервере?",
       ) + cli(a.image),
       commands[action],
