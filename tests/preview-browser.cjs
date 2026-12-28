@@ -43,6 +43,11 @@ const server=http.createServer((req,res)=>{
  await preview(2).click();await page.waitForFunction(()=>document.querySelector('.file-preview img')?.naturalWidth>0);await page.keyboard.press('Escape');
  await preview(3).click();await page.getByText(/Нет доступа к файлу/).waitFor();await page.keyboard.press('Escape');
  await preview(4).click();await page.getByText(/Файл слишком велик/).waitFor();await page.keyboard.press('Escape');
+ // A close event is asynchronous. Reopening must not let the old event abort the new fetch.
+ await page.evaluate(()=>{actions.preview(0);modal.close();actions.preview(0);});
+ await page.locator('.file-preview pre').waitFor({timeout:5000});
+ assert.equal(await page.locator('#modal').evaluate(d=>d.open),true);
+ await page.keyboard.press('Escape');
  await page.locator('[data-act=upload]').click();await page.locator('input[type=file]').setInputFiles([{name:'one.txt',mimeType:'text/plain',buffer:Buffer.from('one')},{name:'two.txt',mimeType:'text/plain',buffer:Buffer.from('two')}]);
  const started=page.waitForRequest(r=>r.url().includes('/api/upload/'));await page.locator('#edit button[type=submit]').click();await started;await page.locator('[data-act=close]').click();await page.getByText(/Загружено файлов · 1/).waitFor();assert.deepEqual(uploads,['one.txt']);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);assert.deepEqual(errors,[]);assert.ok(requests>=6);

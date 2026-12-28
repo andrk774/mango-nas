@@ -142,6 +142,7 @@ function form(selector, fn) {
 const submit = (label, cls = "primary") =>
   `<p class="error" role="alert"></p><button type="submit" class="${cls}">${esc(label)}</button>`;
 function dialog(title, fields, label, fn, cls = "primary") {
+  NasPreview.close();
   modal.innerHTML = `<div class="line"><h2>${esc(title)}</h2>${only("close", "Закрыть", "X")}</div><form id="edit">${fields}${label ? submit(label, cls) : ""}</form>`;
   if (!modal.open) modal.showModal();
   if (!fn) $("#edit").onsubmit = (e) => e.preventDefault();
@@ -153,8 +154,10 @@ function dialog(title, fields, label, fn, cls = "primary") {
     });
 }
 modal.addEventListener("close", () => {
+  // close is queued by the browser: it may belong to a previous use of this dialog.
+  if (modal.open) return;
   NasPreview.close();
-  if (!modal.open) modal.replaceChildren();
+  modal.replaceChildren();
 });
 function signIn() {
   info = null;
@@ -628,7 +631,7 @@ const actions = {
     const origin=document.activeElement, position=scrollY;
     dialog(file.name, '<div id="preview-content"></div><p><a download href="'+fileUrl(file)+'">Скачать файл</a></p>');
     NasPreview.show($("#preview-content"),{name:file.name,url:fileUrl(file),key:info.user.name+"/"+slug+"/"+file.path});
-    modal.addEventListener("close",()=>{if(origin?.isConnected)origin.focus({preventScroll:true});scrollTo(0,position);},{once:true});
+    modal.addEventListener("close",()=>{if(modal.open)return;if(origin?.isConnected)origin.focus({preventScroll:true});scrollTo(0,position);},{once:true});
   },
   menu: () => $(".frame").classList.toggle("show"),
   close: () => modal.close(),
