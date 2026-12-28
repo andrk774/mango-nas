@@ -148,11 +148,12 @@ function dialog(title, fields, label, fn, cls = "primary") {
   if (fn)
     form("#edit", async (d, f) => {
       const keep = await fn(d, f);
-      if (keep !== true) modal.close();
+      if (keep !== true && f.isConnected) modal.close();
       await refresh();
     });
 }
 modal.addEventListener("close", () => {
+  NasPreview.close();
   if (!modal.open) modal.replaceChildren();
 });
 function signIn() {
@@ -286,7 +287,7 @@ function files(res) {
   return `<section class="panel"><div class="line wrap"><div class="crumb">${btn("nav", "Папки", "Folder", "files", "text")}${[s.title, ...names].map((n, i) => ico("ChevronRight", 15) + btn("dir", n, "", names.slice(0, i).join("/"), "text")).join("")}</div><div class="tools">${write ? btn("mkdir", "Каталог", "FolderPlus") + btn("upload", "Загрузить", "CloudUpload", "", "primary") : badge("Только чтение", "blue")}</div></div>
  <form id="find">${ico("Search", 18)}<input name="q" placeholder="Поиск в этой папке и вложенных каталогах" aria-label="Поиск" value="${esc(search)}">${search ? only("reset", "Очистить", "X") : ""}<button type="submit" class="text">Найти</button></form>
  ${res.more ? note("Показаны первые 500 результатов. Уточните поиск.") : ""}
- ${rows.map((e, i) => `<div class="item">${symbol(e.dir ? "Folder" : "File", e.dir ? "orange" : "blue")}<div class="grow">${e.dir ? btn("dir", e.name, "", e.path, "filelink") : `<a class="filelink" download href="${fileUrl(e)}">${esc(e.name)}</a>`}<small>${search ? esc(e.path) + " · " : ""}${e.dir ? "Каталог" : bytes(e.bytes)} · ${fmt(e.modified)}</small></div><div class="mini">${e.dir ? only("dir", "Открыть", "ChevronRight", e.path) : `<a class="square" download href="${fileUrl(e)}" title="Скачать" aria-label="Скачать">${ico("Download")}</a>`}${write ? only("rename", "Переименовать", "Pencil", i) + only("trash", "В корзину", "Trash2", i) : ""}</div></div>`).join("") || blank(search ? "Совпадений нет" : "Папка пуста")}</section>`;
+ ${rows.map((e, i) => `<div class="item">${symbol(e.dir ? "Folder" : "File", e.dir ? "orange" : "blue")}<div class="grow">${e.dir ? btn("dir", e.name, "", e.path, "filelink") : `<a class="filelink" download href="${fileUrl(e)}">${esc(e.name)}</a>`}<small>${search ? esc(e.path) + " · " : ""}${e.dir ? "Каталог" : bytes(e.bytes)} · ${fmt(e.modified)}</small></div><div class="mini">${e.dir ? only("dir", "Открыть", "ChevronRight", e.path) : `<a class="square" download href="${fileUrl(e)}" title="Скачать" aria-label="Скачать">${ico("Download")}</a>`}${!e.dir && NasPreview.kind(e.name) ? only("preview", "Просмотр", "File", i) : ""}${write ? only("rename", "Переименовать", "Pencil", i) + only("trash", "В корзину", "Trash2", i) : ""}</div></div>`).join("") || blank(search ? "Совпадений нет" : "Папка пуста")}</section>`;
 }
 function fileUrl(e) {
   return "/api/download/" + slug + "?path=" + encodeURIComponent(e.path);
@@ -622,6 +623,13 @@ function keyDialog() {
   );
 }
 const actions = {
+  preview: (index) => {
+    const file=rows[Number(index)];if(!file||file.dir)return;
+    const origin=document.activeElement, position=scrollY;
+    dialog(file.name, '<div id="preview-content"></div><p><a download href="'+fileUrl(file)+'">Скачать файл</a></p>');
+    NasPreview.show($("#preview-content"),{name:file.name,url:fileUrl(file),key:info.user.name+"/"+slug+"/"+file.path});
+    modal.addEventListener("close",()=>{if(origin?.isConnected)origin.focus({preventScroll:true});scrollTo(0,position);},{once:true});
+  },
   menu: () => $(".frame").classList.toggle("show"),
   close: () => modal.close(),
   nav: (k) => go(k),
@@ -751,14 +759,16 @@ const actions = {
       async (d, f) => {
         let done = 0,
           errors = [];
-        for (const file of f.elements.files.files) {
-          $("#progress").textContent = "Загрузка · " + file.name;
+        const uploadSlug=slug,uploadPath=path,selected=Array.from(f.elements.files.files),progress=f.querySelector("#progress");
+        for (const file of selected) {
+          if(!f.isConnected)break;
+          progress.textContent = "Загрузка · " + file.name;
           try {
             await api(
               "upload/" +
-                slug +
+                uploadSlug +
                 "?path=" +
-                encodeURIComponent(join(path, file.name)),
+                encodeURIComponent(join(uploadPath, file.name)),
               file,
               "PUT",
             );
@@ -771,7 +781,7 @@ const actions = {
           await refresh();
           throw Error("Загружено " + done + ". " + errors.join(", "));
         }
-        notify("Загружено файлов · " + done);
+        notify("Загружено файлов · " + done + (done < selected.length ? ". Выбор закрыт; остальные файлы не отправлены." : ""));
       },
     ),
   backup: (id) =>

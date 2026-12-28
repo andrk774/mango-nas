@@ -1267,3 +1267,7 @@ nav small {
     display: none;
   }
 }
+.file-preview { overflow:auto; max-height:65vh; border:1px solid #ddd; border-radius:12px; padding:12px; }
+.file-preview pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.6 ui-monospace,monospace; }
+.file-preview img,.file-preview canvas { display:block; max-width:100%; height:auto; margin:auto; }
+#modal:has(.file-preview) { width:min(900px,94vw); }
