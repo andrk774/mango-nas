@@ -210,10 +210,18 @@ def status(user=Depends(member)):
         ]
         extra = {}
         if user["admin"]:
+            volume = status_disk(m.DATA)
+            data_device = m.DATA.stat().st_dev
+            try:
+                backup_volume = status_disk(m.BACK)
+                same_device = data_device == m.BACK.stat().st_dev
+            except OSError:
+                # Missing backup metadata must not hide primary storage or job history.
+                backup_volume = same_device = None
             extra = dict(
-                volume=status_disk(m.DATA),
-                backupVolume=status_disk(m.BACK),
-                sameDevice=m.DATA.stat().st_dev == m.BACK.stat().st_dev,
+                volume=volume,
+                backupVolume=backup_volume,
+                sameDevice=same_device,
                 remote=remote.config(),
                 host=extensions.status(c),
                 jobs=[

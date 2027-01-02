@@ -70,6 +70,31 @@ class NAS(unittest.TestCase):
         copies.tick()
         return next(j for j in self.status()["jobs"] if j["id"] == key)
 
+    def test_status_survives_offline_backup_volume(self):
+        guest = self.writer("ro")
+        with patch.object(m, "BACK", m.BACK / "unmounted"):
+            response = self.c.get("/api/status")
+            self.assertEqual(response.status_code, 200)
+            status = response.json()
+            self.assertGreater(status["volume"]["total"], 0)
+            self.assertEqual(status["shares"][0]["slug"], "team")
+            self.assertIsNone(status["backupVolume"])
+            self.assertIsNone(status["sameDevice"])
+            self.assertNotIn("backupVolume", guest.get("/api/status").json())
+            self.assertEqual(self.c.get("/health").status_code, 503)
+
+            # The volume can disappear after disk_usage but before stat.
+            with patch.object(main, "status_disk", return_value=status["volume"]):
+                self.assertIsNone(self.status()["backupVolume"])
+
+        recovered = self.status()
+        self.assertGreater(recovered["backupVolume"]["total"], 0)
+        self.assertIs(recovered["sameDevice"], True)
+
+    def test_status_still_reports_primary_volume_error(self):
+        with patch.object(main, "status_disk", side_effect=PermissionError):
+            self.assertEqual(self.c.get("/api/status").status_code, 507)
+
     def test_acl_and_revoke(self):
         g = self.writer("ro")
         self.assertNotIn("users", g.get("/api/status").json())
