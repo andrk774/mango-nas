@@ -102,7 +102,22 @@ def run(url, pw):
         submit()
         p.wait_for_selector("text=Восстановлено-", timeout=15000)
         print("PASS users, schedule, backup, verify and restore")
+        def unavailable_backup(route):
+            data = route.fetch().json()
+            data.update(backupVolume=None, sameDevice=None)
+            route.fulfill(json=data)
+
+        p.route("**/api/status", unavailable_backup)
         act("nav", "disks")
+        p.wait_for_selector('#content [role=alert]:has-text("Том для копий")')
+        assert p.locator(".usage").count() == 1
+        assert "Файловый том" in p.inner_text("#content")
+        assert "на одной файловой системе" not in p.inner_text("#content")
+        p.unroute("**/api/status", unavailable_backup)
+        act("refresh")
+        p.wait_for_selector("#content .usage >> nth=1")
+        assert not p.locator("#content [role=alert]").count()
+        print("PASS backup volume warning and recovery")
         act("smart")
         p.set_input_files(
             "input[type=file]",

@@ -195,12 +195,18 @@ function menu() {
 }
 function shell(content) {
   const me = info.user;
+  if (me.admin && info.backupVolume === null)
+    content =
+      '<p class="error" role="alert">Том для копий недоступен. Проверьте подключение диска и права доступа, затем обновите страницу.</p>' +
+      content;
   app.innerHTML = `<div class="frame"><button class="veil" data-act="menu" aria-label="Закрыть меню"></button>
  <aside>${logo}<nav>${menu()}</nav><div class="sidefoot"><div class="node">${ico("Server", 20)}<div><strong>${esc(info.server)}</strong><small><i class="dot"></i> В сети</small></div></div><span>Mango NAS · 0.2.1</span></div></aside>
  <main><header><div class="tools"><span class="burger">${only("menu", "Меню", "Menu")}</span><div><h1>${pages[view][0]}</h1><p class="today">${new Date(info.time * 1000).toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p></div></div>
  <div class="tools">${only("refresh", "Обновить", "RefreshCw")}<button data-act="profile" type="button" class="profile" aria-label="Профиль"><span class="avatar">${esc(me.name[0].toUpperCase())}</span><span><strong>${esc(me.name)}</strong><small>${me.admin ? "Администратор" : "Пользователь"}</small></span>${ico("ChevronDown", 16)}</button></div></header><div id="content">${content}</div></main></div>`;
 }
 function usage(disk, label) {
+  if (!disk)
+    return block(label, badge("Недоступен", "rose"), note("Нет данных о свободном месте."));
   const ratio = Math.round((100 * disk.used) / Math.max(1, disk.total));
   return block(
     label,
